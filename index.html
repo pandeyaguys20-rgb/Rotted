@@ -1,588 +1,213 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Rotted - A Social Deduction Game</title>
-    <style>
-        body {
-            font-family: Arial, sans-serif;
-            background-color: #1a1a1a;
-            color: #fff;
-            margin: 0;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            min-height: 100vh;
-            overflow-x: hidden;
-        }
-        .container {
-            max-width: 800px;
-            width: 90%;
-            padding: 20px;
-            background: #2c2c2c;
-            border-radius: 10px;
-            box-shadow: 0 0 10px rgba(0,0,0,0.5);
-            position: relative;
-        }
-        h1, h2 {
-            text-align: center;
-            color: #00ff88;
-        }
-        .screen {
-            display: none;
-        }
-        .screen.active {
-            display: block;
-            animation: fadeIn 0.5s;
-        }
-        .overlay {
-            position: fixed;
-            top: 0;
-            left: 0;
-            right: 0;
-            bottom: 0;
-            background: rgba(0,0,0,0.8);
-            display: none;
-            justify-content: center;
-            align-items: center;
-            z-index: 1000;
-        }
-        .overlay.active {
-            display: flex;
-            animation: fadeIn 0.5s;
-        }
-        .popup {
-            background: #3a3a3a;
-            padding: 20px;
-            border-radius: 10px;
-            text-align: center;
-            animation: popIn 0.3s ease-out;
-        }
-        @keyframes popIn {
-            0% { transform: scale(0.5); opacity: 0; }
-            100% { transform: scale(1); opacity: 1; }
-        }
-        @keyframes fadeIn {
-            from { opacity: 0; }
-            to { opacity: 1; }
-        }
-        input, button {
-            padding: 10px;
-            margin: 5px;
-            border: none;
-            border-radius: 5px;
-            font-size: 16px;
-        }
-        input {
-            background: #fff;
-            color: #000;
-        }
-        button {
-            background: #00ff88;
-            color: #000;
-            cursor: pointer;
-            transition: background 0.3s;
-        }
-        button:hover {
-            background: #00cc66;
-        }
-        .player-list, .chat-box {
-            background: #333;
-            padding: 10px;
-            border-radius: 5px;
-            margin: 10px 0;
-            max-height: 200px;
-            overflow-y: auto;
-        }
-        .player-list div, .chat-box div {
-            padding: 5px;
-            border-bottom: 1px solid #444;
-        }
-        .timer {
-            font-size: 24px;
-            color: #ff4444;
-            text-align: center;
-            margin: 10px 0;
-        }
-        .chat-input {
-            display: flex;
-            gap: 10px;
-        }
-        .chat-input input {
-            flex-grow: 1;
-        }
-        .vote-results div {
-            margin: 5px 0;
-        }
-        @media (max-width: 600px) {
-            .container {
-                width: 95%;
-                padding: 10px;
-            }
-            input, button {
-                width: 100%;
-                box-sizing: border-box;
-            }
-            .chat-input {
-                flex-direction: column;
-            }
-        }
-    </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cilo - Full Frontend Game</title>
+<style>
+body { font-family: Arial, sans-serif; margin:0; padding:0; background: linear-gradient(135deg,#1e3c72,#2a5298); color:#fff; }
+.container { max-width:700px; margin:30px auto; background: rgba(0,0,0,0.7); padding:20px; border-radius:15px; box-shadow:0 0 20px #000; }
+h1{text-align:center; margin-bottom:10px;}
+input, button { padding:10px; margin:5px; border-radius:5px; border:none; }
+button { cursor:pointer; background:#ff5722; color:white; }
+#lobby, #game, #voting, #popup { display:none; }
+#playersList, #votingList { display:flex; flex-wrap:wrap; gap:10px; margin-top:10px; }
+.playerAvatar, .voteAvatar { width:50px; height:50px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:12px; font-weight:bold; cursor:pointer; color:#fff; text-align:center; transition: transform 0.3s; }
+.playerAvatar:hover, .voteAvatar:hover { transform: scale(1.2); }
+#chatContainer { margin-top:15px; border:1px solid #fff; background: rgba(0,0,0,0.3); border-radius:5px; display:flex; flex-direction:column; height:200px; }
+#chatMessages { flex:1; overflow-y:auto; padding:5px; }
+#chatInputContainer { display:flex; margin-top:5px; }
+#chatInput { flex:1; padding:5px; border-radius:5px; border:none; }
+#hostStartVotingBtn { margin-top:10px; }
+#popup { display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.85); color:#fff; align-items:center; justify-content:center; flex-direction:column; font-size:2rem; z-index:10; pointer-events:none; animation:fadeIn 0.5s; }
+#popup.active { display:flex; pointer-events:auto; }
+@keyframes fadeIn { from{opacity:0;} to{opacity:1;} }
+</style>
 </head>
 <body>
-    <audio id="clickSound" src="https://www.soundjay.com/buttons/button-09.mp3"></audio>
-    <audio id="popupSound" src="https://www.soundjay.com/misc/sounds/pop-up-01.mp3"></audio>
-    <audio id="buzzSound" src="https://www.soundjay.com/mechanical/sounds/buzzer-01.mp3"></audio>
 
-    <div class="container">
-        <!-- Home Screen -->
-        <div id="homeScreen" class="screen active">
-            <h1>Rotted</h1>
-            <button onclick="showScreen('createScreen')">Create Room</button>
-            <button onclick="showScreen('joinScreen')">Join Room</button>
-        </div>
+<!-- HOME -->
+<div class="container" id="home">
+  <h1>Cilo Game</h1>
+  <input type="text" id="hostName" placeholder="Enter host name">
+  <input type="text" id="playerName" placeholder="Enter player name">
+  <button onclick="createLobby()">Create Lobby (Host)</button>
+  <input type="text" id="joinLobbyID" placeholder="Lobby ID to join">
+  <button onclick="joinLobby()">Join Lobby</button>
+</div>
 
-        <!-- Create Room Screen -->
-        <div id="createScreen" class="screen">
-            <h2>Create Room</h2>
-            <input id="hostUsername" type="text" placeholder="Enter Host Username">
-            <button onclick="createRoom()">Create</button>
-        </div>
+<!-- LOBBY -->
+<div class="container" id="lobby">
+  <h1>Lobby <span id="lobbyCodeDisplay"></span></h1>
+  <p>Participants: <span id="participantCount">0</span></p>
+  <div id="playersList"></div>
+  <div id="hostQuestions" style="display:none; margin-top:10px;">
+    <input type="text" id="question1" placeholder="Question 1 (normal)">
+    <input type="text" id="question2" placeholder="Question 2 (rotted)">
+    <button onclick="startGame()">Start Game</button>
+  </div>
+  <p id="waitMessage" style="display:none;">Waiting for host to start...</p>
+</div>
 
-        <!-- Join Room Screen -->
-        <div id="joinScreen" class="screen">
-            <h2>Join Room</h2>
-            <input id="roomIdInput" type="text" placeholder="Enter Room ID">
-            <input id="playerUsername" type="text" placeholder="Enter Username">
-            <button onclick="joinRoom()">Join</button>
-        </div>
-
-        <!-- Host Lobby Screen -->
-        <div id="hostLobbyScreen" class="screen">
-            <h2>Host Lobby - Room ID: <span id="hostRoomId"></span></h2>
-            <h3>Players</h3>
-            <div id="hostPlayerList" class="player-list"></div>
-            <input id="normalQuestion" type="text" placeholder="Enter Normal Question">
-            <input id="rottedQuestion" type="text" placeholder="Enter Rotted Question">
-            <button onclick="startGame()">Start Game</button>
-        </div>
-
-        <!-- Player Lobby Screen -->
-        <div id="playerLobbyScreen" class="screen">
-            <h2>Player Lobby - Room ID: <span id="playerRoomId"></span></h2>
-            <h3>Players</h3>
-            <div id="playerList" class="player-list"></div>
-            <p>Waiting for host to start the game...</p>
-        </div>
-
-        <!-- Answer Screen -->
-        <div id="answerScreen" class="screen">
-            <h2>Answer Question</h2>
-            <p>Room ID: <span id="answerRoomId"></span></p>
-            <p id="questionText"></p>
-            <div class="timer" id="answerTimer">30</div>
-            <input id="answerInput" type="text" placeholder="Your Answer">
-            <button onclick="submitAnswer()">Submit</button>
-        </div>
-
-        <!-- Voting Screen -->
-        <div id="votingScreen" class="screen">
-            <h2>Discussion & Voting</h2>
-            <p>Room ID: <span id="votingRoomId"></span></p>
-            <div class="timer" id="votingTimer">30</div>
-            <div id="answersList" class="player-list"></div>
-            <div id="chatBox" class="chat-box"></div>
-            <div class="chat-input">
-                <input id="chatInput" type="text" placeholder="Type your message...">
-                <button onclick="sendChat()">Send</button>
-            </div>
-            <h3>Vote for the Rotted Player</h3>
-            <div id="voteList" class="player-list"></div>
-            <button onclick="submitVote()">Submit Vote</button>
-            <button onclick="exportAnswers()">Export Answers as JSON</button>
-            <button onclick="copySummary()">Copy Game Summary</button>
-        </div>
-
-        <!-- Host Voting Screen -->
-        <div id="hostVotingScreen" class="screen">
-            <h2>Host Voting Control</h2>
-            <p>Room ID: <span id="hostVotingRoomId"></span></p>
-            <div id="hostAnswersList" class="player-list"></div>
-            <div id="hostChatBox" class="chat-box"></div>
-            <button onclick="startVoting()">Start Voting</button>
-        </div>
+<!-- GAME -->
+<div class="container" id="game">
+  <h1>Game Started!</h1>
+  <p>Participants: <span id="gameParticipantCount">0</span></p>
+  <div id="questionArea">
+    <p id="questionText"></p>
+    <input type="text" id="answerInput" placeholder="Your answer">
+    <button onclick="submitAnswer()">Submit Answer</button>
+  </div>
+  <div id="chatContainer">
+    <div id="chatMessages"></div>
+    <div id="chatInputContainer">
+      <input type="text" id="chatInput" placeholder="Type a message">
+      <button onclick="sendChat()">Send</button>
     </div>
+  </div>
+  <button id="hostStartVotingBtn" onclick="startVoting()">Initiate Voting (Host)</button>
+</div>
 
-    <!-- Result Popup -->
-    <div id="resultOverlay" class="overlay">
-        <div class="popup">
-            <h2 id="resultTitle"></h2>
-            <p id="resultMessage"></p>
-            <div id="voteResults"></div>
-            <button onclick="newRound()">New Round</button>
-            <button onclick="returnToHome()">Back to Home</button>
-        </div>
-    </div>
+<!-- VOTING -->
+<div class="container" id="voting">
+  <h1>Voting</h1>
+  <p>Who is the rotted player?</p>
+  <div id="votingList"></div>
+</div>
 
-    <script>
-        const clickSound = document.getElementById('clickSound');
-        const popupSound = document.getElementById('popupSound');
-        const buzzSound = document.getElementById('buzzSound');
+<!-- POPUP -->
+<div id="popup"></div>
 
-        let gameState = {
-            rooms: {},
-            currentRoomId: null,
-            currentPlayer: null,
-            isHost: false
-        };
+<script>
+let host='', username='', lobbyID='', isHost=false, players=[], answers={}, rottedPlayer='', voted=false;
+let questions={q1:'',q2:''};
+let lobbyData={};
+let chatMessages=[];
 
-        function generateRoomId() {
-            return 'xxxx-xxxx'.replace(/x/g, () => Math.floor(Math.random() * 10));
-        }
+// Create Lobby
+function createLobby(){
+  host=document.getElementById('hostName').value.trim();
+  if(!host){alert('Enter host name'); return;}
+  username=host; isHost=true;
+  lobbyID=Math.random().toString(36).substr(2,5).toUpperCase();
+  players=[username]; lobbyData[lobbyID]={players:players,host:host};
+  document.getElementById('home').style.display='none';
+  document.getElementById('lobby').style.display='block';
+  document.getElementById('lobbyCodeDisplay').innerText=lobbyID;
+  document.getElementById('hostQuestions').style.display='block';
+  updatePlayers();
+}
 
-        function showScreen(screenId) {
-            clickSound.play();
-            document.querySelectorAll('.screen').forEach(screen => screen.classList.remove('active'));
-            document.getElementById(screenId).classList.add('active');
-        }
+// Join Lobby
+function joinLobby(){
+  username=document.getElementById('playerName').value.trim();
+  let inputLobby=document.getElementById('joinLobbyID').value.trim().toUpperCase();
+  if(!username||!inputLobby){alert('Enter player name and lobby ID'); return;}
+  if(!lobbyData[inputLobby]){alert('Lobby not found'); return;}
+  lobbyID=inputLobby; players=lobbyData[lobbyID].players;
+  players.push(username); lobbyData[lobbyID].players=players;
+  isHost=false;
+  document.getElementById('home').style.display='none';
+  document.getElementById('lobby').style.display='block';
+  document.getElementById('lobbyCodeDisplay').innerText=lobbyID;
+  document.getElementById('hostQuestions').style.display='none';
+  document.getElementById('waitMessage').style.display='block';
+  updatePlayers();
+}
 
-        function createRoom() {
-            const hostUsername = document.getElementById('hostUsername').value.trim();
-            if (!hostUsername) {
-                alert('Please enter a host username');
-                return;
-            }
-            const roomId = generateRoomId();
-            gameState.rooms[roomId] = {
-                host: hostUsername,
-                players: [],
-                rottedPlayer: null,
-                normalQuestion: '',
-                rottedQuestion: '',
-                answers: {},
-                votes: {},
-                chat: [],
-                phase: 'lobby'
-            };
-            gameState.currentRoomId = roomId;
-            gameState.isHost = true;
-            document.getElementById('hostRoomId').textContent = roomId;
-            showScreen('hostLobbyScreen');
-        }
+// Update player avatars
+function updatePlayers(){
+  const list=document.getElementById('playersList'); list.innerHTML='';
+  players.forEach(p=>{
+    let div=document.createElement('div'); div.className='playerAvatar'; div.style.background=getColor(p); div.innerText=p; list.appendChild(div);
+  });
+  document.getElementById('participantCount').innerText=players.length;
+  document.getElementById('gameParticipantCount').innerText=players.length;
+}
 
-        function joinRoom() {
-            const roomId = document.getElementById('roomIdInput').value.trim();
-            const username = document.getElementById('playerUsername').value.trim();
-            if (!roomId || !username) {
-                alert('Please enter Room ID and Username');
-                return;
-            }
-            if (!gameState.rooms[roomId]) {
-                alert('Room does not exist');
-                return;
-            }
-            if (gameState.rooms[roomId].players.some(p => p.username === username)) {
-                alert('Username already taken in this room');
-                return;
-            }
-            gameState.rooms[roomId].players.push({ username, answer: null, vote: null });
-            gameState.currentRoomId = roomId;
-            gameState.currentPlayer = username;
-            gameState.isHost = false;
-            document.getElementById('playerRoomId').textContent = roomId;
-            updatePlayerList(roomId);
-            showScreen('playerLobbyScreen');
-        }
+// Assign colors
+function getColor(name){ 
+  let colors=['#e74c3c','#3498db','#2ecc71','#f1c40f','#9b59b6','#e67e22']; 
+  let idx=name.charCodeAt(0)%colors.length; 
+  return colors[idx]; 
+}
 
-        function updatePlayerList(roomId) {
-            const players = gameState.rooms[roomId].players;
-            const hostPlayerList = document.getElementById('hostPlayerList');
-            const playerList = document.getElementById('playerList');
-            hostPlayerList.innerHTML = '';
-            playerList.innerHTML = '';
-            players.forEach(player => {
-                const playerDiv = document.createElement('div');
-                playerDiv.textContent = player.username;
-                if (gameState.isHost && gameState.rooms[roomId].phase === 'lobby') {
-                    const kickButton = document.createElement('button');
-                    kickButton.textContent = 'Kick';
-                    kickButton.onclick = () => kickPlayer(roomId, player.username);
-                    playerDiv.appendChild(kickButton);
-                }
-                hostPlayerList.appendChild(playerDiv.cloneNode(true));
-                playerList.appendChild(playerDiv);
-            });
-        }
+// Start Game
+function startGame(){
+  questions.q1=document.getElementById('question1').value.trim();
+  questions.q2=document.getElementById('question2').value.trim();
+  if(!questions.q1||!questions.q2){alert('Enter both questions'); return;}
+  rottedPlayer=players[Math.floor(Math.random()*players.length)];
+  document.getElementById('lobby').style.display='none';
+  document.getElementById('game').style.display='block';
+  if(isHost){
+    document.getElementById('questionArea').style.display='none'; 
+    addChat(`Host started the game. Rotted player is ${rottedPlayer}`);
+    document.getElementById('hostStartVotingBtn').style.display='block'; // always visible
+  } else{
+    document.getElementById('questionArea').style.display='block';
+    document.getElementById('hostStartVotingBtn').style.display='none'; // hidden for players
+    if(username===rottedPlayer){
+      document.getElementById('questionText').innerText=questions.q2+" (You are the rotted player!)";
+    } else{
+      document.getElementById('questionText').innerText=questions.q1;
+    }
+  }
+}
 
-        function kickPlayer(roomId, username) {
-            clickSound.play();
-            gameState.rooms[roomId].players = gameState.rooms[roomId].players.filter(p => p.username !== username);
-            updatePlayerList(roomId);
-        }
+// Submit Answer
+function submitAnswer(){
+  const ans=document.getElementById('answerInput').value.trim(); 
+  if(!ans) return;
+  answers[username]=ans; 
+  addChat(`${username}: ${ans}`); 
+  document.getElementById('answerInput').value='';
+}
 
-        function startGame() {
-            const roomId = gameState.currentRoomId;
-            const normalQuestion = document.getElementById('normalQuestion').value.trim();
-            const rottedQuestion = document.getElementById('rottedQuestion').value.trim();
-            if (!normalQuestion || !rottedQuestion) {
-                alert('Please enter both questions');
-                return;
-            }
-            if (gameState.rooms[roomId].players.length < 2) {
-                alert('At least 2 players required');
-                return;
-            }
-            gameState.rooms[roomId].normalQuestion = normalQuestion;
-            gameState.rooms[roomId].rottedQuestion = rottedQuestion;
-            gameState.rooms[roomId].rottedPlayer = gameState.rooms[roomId].players[Math.floor(Math.random() * gameState.rooms[roomId].players.length)].username;
-            gameState.rooms[roomId].phase = 'answering';
-            gameState.rooms[roomId].players.forEach(player => {
-                player.answer = null;
-                player.vote = null;
-            });
-            gameState.rooms[roomId].chat = [];
-            if (gameState.isHost) {
-                showScreen('hostVotingScreen');
-                document.getElementById('hostVotingRoomId').textContent = roomId;
-            } else {
-                showScreen('answerScreen');
-                document.getElementById('answerRoomId').textContent = roomId;
-                document.getElementById('questionText').textContent = gameState.currentPlayer === gameState.rooms[roomId].rottedPlayer ? rottedQuestion : normalQuestion;
-                startTimer('answerTimer', () => {
-                    if (!gameState.rooms[roomId].players.find(p => p.username === gameState.currentPlayer).answer) {
-                        submitAnswer(true);
-                    }
-                });
-            }
-            updatePlayerList(roomId);
-        }
+// Chat Functions
+function addChat(msg){ 
+  chatMessages.push(msg); 
+  renderChat(); 
+}
+function renderChat(){
+  const container=document.getElementById('chatMessages'); container.innerHTML='';
+  chatMessages.forEach(msg=>{
+    let p=document.createElement('p'); p.innerText=msg; container.appendChild(p);
+  });
+  container.scrollTop=container.scrollHeight;
+}
+function sendChat(){
+  const msg=document.getElementById('chatInput').value.trim(); if(!msg) return;
+  addChat(`${username}: ${msg}`);
+  document.getElementById('chatInput').value='';
+}
 
-        function startTimer(elementId, callback) {
-            buzzSound.play();
-            let timeLeft = 30;
-            const timerElement = document.getElementById(elementId);
-            timerElement.textContent = timeLeft;
-            const interval = setInterval(() => {
-                timeLeft--;
-                timerElement.textContent = timeLeft;
-                if (timeLeft <= 0) {
-                    clearInterval(interval);
-                    callback();
-                }
-            }, 1000);
-        }
+// Start Voting
+function startVoting(){
+  if(!isHost){alert('Only host can start voting'); return;}
+  document.getElementById('game').style.display='none';
+  document.getElementById('voting').style.display='block';
+  const votingList=document.getElementById('votingList'); votingList.innerHTML='';
+  players.forEach(p=>{
+    let div=document.createElement('div'); div.className='voteAvatar'; div.innerText=p; div.style.background=getColor(p); div.onclick=()=>vote(p); votingList.appendChild(div);
+  });
+}
 
-        function submitAnswer(auto = false) {
-            clickSound.play();
-            const roomId = gameState.currentRoomId;
-            const answer = auto ? 'No answer submitted' : document.getElementById('answerInput').value.trim();
-            const player = gameState.rooms[roomId].players.find(p => p.username === gameState.currentPlayer);
-            if (player) {
-                player.answer = answer || 'No answer submitted';
-            }
-            if (gameState.rooms[roomId].players.every(p => p.answer)) {
-                gameState.rooms[roomId].phase = 'discussion';
-                if (gameState.isHost) {
-                    updateHostVotingScreen(roomId);
-                } else {
-                    showScreen('votingScreen');
-                    document.getElementById('votingRoomId').textContent = roomId;
-                    updateVotingScreen(roomId);
-                }
-            } else {
-                document.getElementById('answerScreen').innerHTML = '<h2>Waiting for other players...</h2>';
-            }
-        }
+// Vote
+function vote(player){
+  if(voted){alert('Already voted'); return;} voted=true;
+  document.getElementById('voting').style.display='none';
+  if(player===rottedPlayer){showPopup("Victory! Rotted player eliminated.");} 
+  else{showPopup(`Defeat! Rotted player was ${rottedPlayer}`);}
+}
 
-        function updateHostVotingScreen(roomId) {
-            const answersList = document.getElementById('hostAnswersList');
-            answersList.innerHTML = '';
-            gameState.rooms[roomId].players.forEach(player => {
-                const div = document.createElement('div');
-                div.textContent = `${player.username}: ${player.answer}`;
-                answersList.appendChild(div);
-            });
-            updateChat(roomId, 'hostChatBox');
-        }
+// Popup
+function showPopup(msg){
+  const popup=document.getElementById('popup'); 
+  popup.innerHTML=`<p>${msg}</p><button onclick="location.reload()">Play Again</button>`; 
+  popup.classList.add('active');
+}
+</script>
 
-        function updateVotingScreen(roomId) {
-            const answersList = document.getElementById('answersList');
-            const voteList = document.getElementById('voteList');
-            answersList.innerHTML = '';
-            voteList.innerHTML = '';
-            gameState.rooms[roomId].players.forEach(player => {
-                const answerDiv = document.createElement('div');
-                answerDiv.textContent = `${player.username}: ${player.answer}`;
-                answersList.appendChild(answerDiv);
-                const voteDiv = document.createElement('div');
-                const voteButton = document.createElement('button');
-                voteButton.textContent = `Vote for ${player.username}`;
-                voteButton.onclick = () => {
-                    gameState.rooms[roomId].players.find(p => p.username === gameState.currentPlayer).vote = player.username;
-                    voteButton.disabled = true;
-                    clickSound.play();
-                };
-                voteDiv.appendChild(voteButton);
-                voteList.appendChild(voteDiv);
-            });
-            updateChat(roomId, 'chatBox');
-            startTimer('votingTimer', () => {
-                if (!gameState.rooms[roomId].players.find(p => p.username === gameState.currentPlayer).vote) {
-                    submitVote(true);
-                }
-            });
-        }
-
-        function sendChat() {
-            clickSound.play();
-            const roomId = gameState.currentRoomId;
-            const message = document.getElementById('chatInput').value.trim();
-            if (message) {
-                gameState.rooms[roomId].chat.push(`${gameState.currentPlayer}: ${message}`);
-                document.getElementById('chatInput').value = '';
-                updateChat(roomId, 'chatBox');
-                updateChat(roomId, 'hostChatBox');
-            }
-        }
-
-        function updateChat(roomId, elementId) {
-            const chatBox = document.getElementById(elementId);
-            chatBox.innerHTML = '';
-            gameState.rooms[roomId].chat.forEach(msg => {
-                const div = document.createElement('div');
-                div.textContent = msg;
-                chatBox.appendChild(div);
-                chatBox.scrollTop = chatBox.scrollHeight;
-            });
-        }
-
-        function startVoting() {
-            clickSound.play();
-            const roomId = gameState.currentRoomId;
-            gameState.rooms[roomId].phase = 'voting';
-            gameState.rooms[roomId].players.forEach(player => {
-                if (!gameState.isHost && player.username === gameState.currentPlayer) {
-                    showScreen('votingScreen');
-                    document.getElementById('votingRoomId').textContent = roomId;
-                    updateVotingScreen(roomId);
-                }
-            });
-        }
-
-        function submitVote(auto = false) {
-            clickSound.play();
-            const roomId = gameState.currentRoomId;
-            const player = gameState.rooms[roomId].players.find(p => p.username === gameState.currentPlayer);
-            if (!player.vote && !auto) {
-                alert('Please select a player to vote for');
-                return;
-            }
-            if (auto && !player.vote) {
-                player.vote = 'No vote';
-            }
-            if (gameState.rooms[roomId].players.every(p => p.vote)) {
-                showResults(roomId);
-            } else {
-                document.getElementById('votingScreen').innerHTML = '<h2>Waiting for other players to vote...</h2>';
-            }
-        }
-
-        function showResults(roomId) {
-            popupSound.play();
-            const votes = gameState.rooms[roomId].players.reduce((acc, p) => {
-                acc[p.vote] = (acc[p.vote] || 0) + 1;
-                return acc;
-            }, {});
-            const maxVotes = Math.max(...Object.values(votes));
-            const votedOut = Object.keys(votes).find(player => votes[player] === maxVotes) || 'No one';
-            const isVictory = votedOut === gameState.rooms[roomId].rottedPlayer;
-            document.getElementById('resultTitle').textContent = isVictory ? 'Victory!' : 'Defeat!';
-            document.getElementById('resultMessage').textContent = isVictory
-                ? `The rotted player (${gameState.rooms[roomId].rottedPlayer}) was voted out!`
-                : `The rotted player (${gameState.rooms[roomId].rottedPlayer}) escaped!`;
-            const voteResults = document.getElementById('voteResults');
-            voteResults.innerHTML = '';
-            gameState.rooms[roomId].players.forEach(player => {
-                const div = document.createElement('div');
-                div.textContent = `${player.username} voted for ${player.vote}`;
-                voteResults.appendChild(div);
-            });
-            document.getElementById('resultOverlay').classList.add('active');
-        }
-
-        function exportAnswers() {
-            clickSound.play();
-            const roomId = gameState.currentRoomId;
-            const data = {
-                roomId,
-                normalQuestion: gameState.rooms[roomId].normalQuestion,
-                rottedQuestion: gameState.rooms[roomId].rottedQuestion,
-                rottedPlayer: gameState.rooms[roomId].rottedPlayer,
-                answers: gameState.rooms[roomId].players.map(p => ({ username: p.username, answer: p.answer })),
-                votes: gameState.rooms[roomId].players.map(p => ({ username: p.username, vote: p.vote })),
-                chat: gameState.rooms[roomId].chat
-            };
-            const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
-            const url = URL.createObjectURL(blob);
-            const a = document.createElement('a');
-            a.href = url;
-            a.download = `rotted_game_${roomId}.json`;
-            a.click();
-            URL.revokeObjectURL(url);
-        }
-
-        function copySummary() {
-            clickSound.play();
-            const roomId = gameState.currentRoomId;
-            const summary = `
-Room ID: ${roomId}
-Normal Question: ${gameState.rooms[roomId].normalQuestion}
-Rotted Question: ${gameState.rooms[roomId].rottedQuestion}
-Rotted Player: ${gameState.rooms[roomId].rottedPlayer}
-Answers:
-${gameState.rooms[roomId].players.map(p => `${p.username}: ${p.answer}`).join('\n')}
-Votes:
-${gameState.rooms[roomId].players.map(p => `${p.username} voted for ${p.vote}`).join('\n')}
-Chat:
-${gameState.rooms[roomId].chat.join('\n')}
-            `.trim();
-            navigator.clipboard.writeText(summary).then(() => alert('Game summary copied to clipboard!'));
-        }
-
-        function newRound() {
-            popupSound.play();
-            const roomId = gameState.currentRoomId;
-            gameState.rooms[roomId].phase = 'lobby';
-            gameState.rooms[roomId].normalQuestion = '';
-            gameState.rooms[roomId].rottedQuestion = '';
-            gameState.rooms[roomId].rottedPlayer = null;
-            gameState.rooms[roomId].answers = {};
-            gameState.rooms[roomId].votes = {};
-            gameState.rooms[roomId].chat = [];
-            gameState.rooms[roomId].players.forEach(p => {
-                p.answer = null;
-                p.vote = null;
-            });
-            document.getElementById('resultOverlay').classList.remove('active');
-            if (gameState.isHost) {
-                document.getElementById('normalQuestion').value = '';
-                document.getElementById('rottedQuestion').value = '';
-                showScreen('hostLobbyScreen');
-            } else {
-                showScreen('playerLobbyScreen');
-            }
-            updatePlayerList(roomId);
-        }
-
-        function returnToHome() {
-            popupSound.play();
-            gameState.currentRoomId = null;
-            gameState.currentPlayer = null;
-            gameState.isHost = false;
-            document.getElementById('resultOverlay').classList.remove('active');
-            showScreen('homeScreen');
-        }
-    </script>
 </body>
 </html>
